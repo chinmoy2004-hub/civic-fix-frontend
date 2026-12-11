@@ -226,48 +226,50 @@ setImagePreview("");
       [e.target.name]: e.target.value,
     });
   };
+const handleLogin = async (e) => {
+  e.preventDefault();
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
-
-    try {
-      const response = await axios.post(
-        `${AUTH_API}/login`,
-        loginData
-      );
-
-      const loggedInUser = response.data.user;
-
-      localStorage.setItem(
-        "token",
-        response.data.token
-      );
-
-      localStorage.setItem(
-        "user",
-        JSON.stringify(loggedInUser)
-      );
-
-      setUser(loggedInUser);
-
-      alert(`Welcome ${loggedInUser.name}!`);
-
-      setLoginData({
-        email: "",
-        password: "",
-      });
-
-      setActivePage("home");
-      } catch (error) {
-    console.log("LOGIN ERROR:", error);
-    console.log("LOGIN RESPONSE:", error.response?.data);
-    console.log("LOGIN STATUS:", error.response?.status);
-
-    alert(
-      error.response?.data?.message ||
-      error.message ||
-      "Login failed!"
+  try {
+    const response = await axios.post(
+      `${AUTH_API}/login`,
+      loginData
     );
+
+    const loggedInUser = response.data.user;
+
+    // Admin login হলে Admin role বাধ্যতামূলক
+    if (
+      activePage === "adminLogin" &&
+      loggedInUser.role !== "admin"
+    ) {
+      alert("Access denied! Admin account required.");
+      return;
+    }
+
+    // User login-এ Admin Account প্রবেশ করতে পারবে না
+    if (
+      activePage === "login" &&
+      loggedInUser.role === "admin"
+    ) {
+      alert("Please use Admin Sign In.");
+      return;
+    }
+
+    localStorage.setItem("token", response.data.token);
+    localStorage.setItem("user", JSON.stringify(loggedInUser));
+
+    setUser(loggedInUser);
+
+    setLoginData({ email: "", password: "" });
+
+    setActivePage(
+      loggedInUser.role === "admin" ? "dashboard" : "home"
+    );
+
+    alert(`Welcome ${loggedInUser.name}!`);
+
+  } catch (error) {
+    alert(error.response?.data?.message || "Login failed!");
   }
 };
   // ---------------- LOGOUT ----------------
@@ -888,40 +890,47 @@ const filteredComplaints = complaints.filter((complaint) => {
   );
 
   // ---------------- LOGIN PAGE ----------------
+const renderLogin = (isAdmin = false) => (
+  <section className="auth-section">
+    <div className="auth-box">
 
-  const renderLogin = () => (
-    <section className="auth-section">
-      <div className="auth-box">
-        <h2>Sign In</h2>
+      <h2>{isAdmin ? "Admin Sign In" : "User Sign In"}</h2>
 
-        <form onSubmit={handleLogin}>
-          <label>Email</label>
+      <p>
+        {isAdmin
+          ? "Authorized administrators only"
+          : "Login to manage your civic complaints"}
+      </p>
 
-          <input
-            type="email"
-            name="email"
-            placeholder="Enter your email"
-            value={loginData.email}
-            onChange={handleLoginChange}
-            required
-          />
+      <form onSubmit={handleLogin}>
+        <label>Email</label>
 
-          <label>Password</label>
+        <input
+          type="email"
+          name="email"
+          placeholder="Enter your email"
+          value={loginData.email}
+          onChange={handleLoginChange}
+          required
+        />
 
-          <input
-            type="password"
-            name="password"
-            placeholder="Enter your password"
-            value={loginData.password}
-            onChange={handleLoginChange}
-            required
-          />
+        <label>Password</label>
 
-           <button type="submit">
-            Sign In
-            </button>
-        </form>
+        <input
+          type="password"
+          name="password"
+          placeholder="Enter your password"
+          value={loginData.password}
+          onChange={handleLoginChange}
+          required
+        />
 
+        <button type="submit">
+          {isAdmin ? "Admin Login" : "User Login"}
+        </button>
+      </form>
+
+      {!isAdmin && (
         <p>
           Don't have an account?{" "}
           <button
@@ -931,9 +940,18 @@ const filteredComplaints = complaints.filter((complaint) => {
             Sign Up
           </button>
         </p>
-      </div>
-    </section>
-  );
+      )}
+
+      <button
+        className="text-button"
+        onClick={() => setActivePage(isAdmin ? "login" : "adminLogin")}
+      >
+        {isAdmin ? "User Sign In" : "Admin Sign In"}
+      </button>
+
+    </div>
+  </section>
+);
 
   // ---------------- MAIN RENDER ----------------
 
@@ -1021,23 +1039,30 @@ const filteredComplaints = complaints.filter((complaint) => {
 </button>
       </div>
     ) : (
-      <div className="auth-buttons">
+     <div className="auth-buttons">
 
-        <button
-          className="SignIn-button"
-          onClick={() => setActivePage("Sign In")}
-        >
-          Sign In
-        </button>
+  <button
+    className="SignIn-button"
+    onClick={() => setActivePage("login")}
+  >
+    User Sign In
+  </button>
 
-        <button
-          className="register-button"
-          onClick={() => setActivePage("register")}
-        >
-          Sign Up
-        </button>
+  <button
+    className="SignIn-button"
+    onClick={() => setActivePage("adminLogin")}
+  >
+    Admin Sign In
+  </button>
 
-      </div>
+  <button
+    className="register-button"
+    onClick={() => setActivePage("register")}
+  >
+    Sign Up
+  </button>
+
+</div>
     )}
 
   </nav>
@@ -1061,6 +1086,7 @@ const filteredComplaints = complaints.filter((complaint) => {
         renderDashboard()}
       {activePage === "register" && renderRegister()}
       {activePage === "login" && renderLogin()}
+      {activePage === "adminLogin" && renderLogin(true)}
 
       {activePage !== "home" && (
         <footer>
