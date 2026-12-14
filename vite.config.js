@@ -3,6 +3,6 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  base: '/civic-fix-frontend/',
-  plugins: [react(), tailwindcss()],
+base: process.env.NETLIFY ? '/' : '/civic-fix-frontend/',
+plugins: [react(), tailwindcss()],
 })
